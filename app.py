@@ -226,6 +226,10 @@ if question:
                         language=language
                     )
 
+                    st.write("DEBUG - Generated answer:", repr(answer))
+                    st.write("DEBUG - Answer length:", len(answer))
+                    st.write("DEBUG - Retrieved documents:", len(retrieved_documents))
+
                 sources = retrieved_documents
 
             st.markdown("### 🌿 AgriQuery Answer")
