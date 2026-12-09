@@ -44,6 +44,8 @@ st.set_page_config(
     layout="centered"
 )
 
+st.error("DEBUG TEST: UPDATED APP.PY IS RUNNING")
+
 
 # --------------------------------------------------
 # MODEL CACHING
