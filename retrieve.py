@@ -13,21 +13,73 @@ MODEL_NAME = "intfloat/multilingual-e5-base"
 
 
 @lru_cache(maxsize=1)
+
+@lru_cache(maxsize=1)
 def load_assets():
-    if not (
-        os.path.exists("output/agriquery.faiss")
-        and os.path.exists("output/chunks.json")
-    ):
-        raise SystemExit(
-            "Index files missing. Run python build_index.py first."
+
+    from pathlib import Path
+
+    base_dir = Path(__file__).resolve().parent
+    output_dir = base_dir / "output"
+
+    index_path = output_dir / "agriquery.faiss"
+    chunks_path = output_dir / "chunks.json"
+
+    print("[AgriQuery] Checking asset directory:", output_dir, flush=True)
+
+    print("[AgriQuery] Checking FAISS index...", flush=True)
+
+    if not index_path.exists():
+        raise FileNotFoundError(
+            f"FAISS index not found: {index_path}"
         )
 
-    index = faiss.read_index("output/agriquery.faiss")
+    print(
+        f"[AgriQuery] FAISS file size: "
+        f"{index_path.stat().st_size / (1024 * 1024):.2f} MB",
+        flush=True
+    )
 
-    with open("output/chunks.json", encoding="utf-8") as f:
+    print("[AgriQuery] Checking chunks JSON...", flush=True)
+
+    if not chunks_path.exists():
+        raise FileNotFoundError(
+            f"Chunks file not found: {chunks_path}"
+        )
+
+    print(
+        f"[AgriQuery] JSON file size: "
+        f"{chunks_path.stat().st_size / (1024 * 1024):.2f} MB",
+        flush=True
+    )
+
+    print("[AgriQuery] Reading FAISS index...", flush=True)
+
+    index = faiss.read_index(str(index_path))
+
+    print(
+        f"[AgriQuery] FAISS index loaded. Vectors: {index.ntotal}",
+        flush=True
+    )
+
+    print("[AgriQuery] Reading chunks JSON...", flush=True)
+
+    with open(chunks_path, encoding="utf-8") as f:
         chunks = json.load(f)
 
+    print(
+        f"[AgriQuery] Chunks loaded: {len(chunks)}",
+        flush=True
+    )
+
+    if index.ntotal != len(chunks):
+        raise ValueError(
+            f"FAISS contains {index.ntotal} vectors, "
+            f"but chunks.json contains {len(chunks)} chunks."
+        )
+
     return index, chunks
+
 
 
 @lru_cache(maxsize=1)
