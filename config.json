@@ -1,0 +1,26 @@
+{
+  "user_agent": "AgriQueryEducationalProject/1.0 (replace-with-your-contact-email)",
+  "timeout_seconds": 25,
+  "request_delay_seconds": 2.0,
+  "max_pages_per_site": 30,
+  "max_pdfs_per_site": 15,
+  "output_dir": "output",
+  "sites": [
+    {
+      "name": "ICAR",
+      "start_url": "https://icar.org.in/",
+      "allowed_domains": [
+          "icar.org.in",
+          "www.icar.org.in"
+      ]
+  },
+    {
+      "name": "Kerala Agricultural University",
+      "start_url": "https://kau.in/",
+      "allowed_domains": [
+        "kau.in",
+        "www.kau.in"
+      ]
+    }
+  ]
+}

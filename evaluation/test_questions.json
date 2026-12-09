@@ -1,0 +1,41 @@
+[
+  {
+    "question": "What are common causes of yellowing in paddy leaves?",
+    "expected_source_keywords": [
+      "paddy",
+      "rice",
+      "nutrient"
+    ]
+  },
+  {
+    "question": "How should farmers manage pests in coconut?",
+    "expected_source_keywords": [
+      "coconut",
+      "pest"
+    ]
+  },
+  {
+    "question": "What practices improve soil health?",
+    "expected_source_keywords": [
+      "soil",
+      "organic",
+      "nutrient"
+    ]
+  },
+  {
+    "question": "Which practices are recommended for banana cultivation in Kerala?",
+    "expected_source_keywords": [
+      "banana",
+      "Kerala",
+      "cultivation"
+    ]
+  },
+  {
+    "question": "How can farmers identify fungal diseases in crops?",
+    "expected_source_keywords": [
+      "fungal",
+      "disease",
+      "symptom"
+    ]
+  }
+]
