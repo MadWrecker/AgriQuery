@@ -10,6 +10,9 @@ from retrieve import search
 from generate import AgriQueryGenerator
 
 
+# --------------------------------------------------
+# BASIC CHAT
+# --------------------------------------------------
 
 def handle_basic_chat(question):
     """Handle greetings and basic conversational messages."""
@@ -33,7 +36,6 @@ def handle_basic_chat(question):
     return greetings.get(message)
 
 
-
 # --------------------------------------------------
 # PAGE CONFIGURATION
 # --------------------------------------------------
@@ -43,8 +45,6 @@ st.set_page_config(
     page_icon="🌱",
     layout="centered"
 )
-
-st.error("DEBUG TEST: UPDATED APP.PY IS RUNNING")
 
 
 # --------------------------------------------------
@@ -137,18 +137,21 @@ for message in st.session_state.messages:
                     for i, item in enumerate(sources, 1):
 
                         st.markdown(
-                            f"**Source {i}: {item['title']}**"
+                            f"**Source {i}: {item.get('title', 'Unknown document')}**"
                         )
 
                         st.caption(
-                            f"Similarity: {item['similarity']:.3f}"
+                            f"Similarity: {item.get('similarity', 0):.3f}"
                         )
 
-                        st.markdown(
-                            f"[Open source document]({item['source_url']})"
-                        )
+                        source_url = item.get("source_url", "")
 
-                        st.write(item["text"])
+                        if source_url:
+                            st.markdown(
+                                f"[Open source document]({source_url})"
+                            )
+
+                        st.write(item.get("text", ""))
 
                         st.divider()
 
@@ -170,7 +173,9 @@ if question:
 
     basic_response = handle_basic_chat(question)
 
+    # Handle greetings without loading ML models.
     if basic_response:
+
         st.session_state.messages.append({
             "role": "user",
             "content": question
@@ -184,99 +189,179 @@ if question:
 
         st.rerun()
 
-    st.session_state.messages.append({
-        "role": "user",
-        "content": question
-    })
+    else:
 
-    with st.chat_message("user"):
-        st.markdown(question)
+        # Display user question.
+        st.session_state.messages.append({
+            "role": "user",
+            "content": question
+        })
 
-    with st.chat_message("assistant"):
+        with st.chat_message("user"):
+            st.markdown(question)
 
-        try:
+        with st.chat_message("assistant"):
 
-            with st.spinner(
-                "Retrieving relevant agricultural information..."
-            ):
+            answer = None
+            sources = []
 
-                retrieved_documents = search(
-                    question,
-                    top_k=top_k
-                )
+            try:
 
-            if not retrieved_documents:
+                # ----------------------------------
+                # STEP 1: RETRIEVAL
+                # ----------------------------------
 
-                answer = (
-                    "No relevant agricultural information "
-                    "was found in the knowledge base."
-                )
+                with st.status(
+                    "Processing your agricultural question...",
+                    expanded=True
+                ) as status:
 
-                sources = []
+                    st.write("🔍 Step 1: Loading E5 and searching FAISS...")
 
-            else:
-
-                with st.spinner(
-                    "Generating your agricultural answer..."
-                ):
-
-                    generator = load_generator()
-
-                    answer = generator.generate_answer(
+                    retrieved_documents = search(
                         question,
-                        retrieved_documents,
-                        language=language
+                        top_k=top_k
                     )
 
-                    st.write("DEBUG - Generated answer:", repr(answer))
-                    st.write("DEBUG - Answer length:", len(answer))
-                    st.write("DEBUG - Retrieved documents:", len(retrieved_documents))
+                    document_count = len(retrieved_documents)
 
-                sources = retrieved_documents
+                    st.write(
+                        f"Retrieved documents: {document_count}"
+                    )
 
-            st.markdown("### 🌿 AgriQuery Answer")
+                    if not retrieved_documents:
 
-            st.markdown(answer)
-
-            if sources:
-
-                with st.expander("📚 View retrieved sources"):
-
-                    for i, item in enumerate(sources, 1):
-
-                        st.markdown(
-                            f"**Source {i}: {item['title']}**"
+                        status.update(
+                            label="No relevant documents found.",
+                            state="complete"
                         )
 
-                        st.caption(
-                            f"Similarity: {item['similarity']:.3f}"
+                        answer = (
+                            "No relevant agricultural information "
+                            "was found in the knowledge base."
                         )
 
-                        st.markdown(
-                            f"[Open source document]({item['source_url']})"
+                    else:
+
+                        st.write("✅ Step 1 completed: Retrieval successful.")
+
+                        # ----------------------------------
+                        # STEP 2: LOAD QWEN
+                        # ----------------------------------
+
+                        st.write(
+                            "🧠 Step 2: Loading Qwen2.5 generation model..."
                         )
 
-                        st.write(item["text"])
+                        generator = load_generator()
 
-                        st.divider()
+                        st.write("✅ Step 2 completed: Qwen loaded.")
 
-            st.session_state.messages.append({
-                "role": "assistant",
-                "content": answer,
-                "sources": sources
-            })
+                        # ----------------------------------
+                        # STEP 3: GENERATE ANSWER
+                        # ----------------------------------
 
-        except Exception as exc:
+                        st.write(
+                            "✍️ Step 3: Generating agricultural answer..."
+                        )
 
-            error_message = f"An error occurred: {exc}"
+                        answer = generator.generate_answer(
+                            question,
+                            retrieved_documents,
+                            language=language
+                        )
 
-            st.error(error_message)
+                        st.write("Generation completed.")
 
-            st.session_state.messages.append({
-                "role": "assistant",
-                "content": error_message,
-                "sources": []
-            })
+                        st.write(
+                            "Generated answer:",
+                            repr(answer)
+                        )
+
+                        if answer is not None:
+                            st.write(
+                                "Answer length:",
+                                len(answer)
+                            )
+
+                        status.update(
+                            label="Processing completed.",
+                            state="complete"
+                        )
+
+                        sources = retrieved_documents
+
+                # ----------------------------------
+                # STEP 4: VALIDATE ANSWER
+                # ----------------------------------
+
+                if answer is None or not str(answer).strip():
+
+                    answer = (
+                        "⚠️ AgriQuery retrieved information, "
+                        "but the generation model returned an empty answer. "
+                        "Please check the application logs."
+                    )
+
+                    st.warning(answer)
+
+                else:
+
+                    st.markdown("### 🌿 AgriQuery Answer")
+                    st.markdown(str(answer))
+
+                # ----------------------------------
+                # DISPLAY SOURCES
+                # ----------------------------------
+
+                if sources:
+
+                    with st.expander("📚 View retrieved sources"):
+
+                        for i, item in enumerate(sources, 1):
+
+                            st.markdown(
+                                f"**Source {i}: {item.get('title', 'Unknown document')}**"
+                            )
+
+                            st.caption(
+                                f"Similarity: {item.get('similarity', 0):.3f}"
+                            )
+
+                            source_url = item.get("source_url", "")
+
+                            if source_url:
+                                st.markdown(
+                                    f"[Open source document]({source_url})"
+                                )
+
+                            st.write(item.get("text", ""))
+
+                            st.divider()
+
+                # Save assistant response.
+                st.session_state.messages.append({
+                    "role": "assistant",
+                    "content": str(answer),
+                    "sources": sources
+                })
+
+            except Exception as exc:
+
+                error_message = (
+                    f"AgriQuery encountered an error: {exc}"
+                )
+
+                st.error(error_message)
+
+                # Show full traceback in the app.
+                st.exception(exc)
+
+                st.session_state.messages.append({
+                    "role": "assistant",
+                    "content": error_message,
+                    "sources": []
+                })
 
 
 # --------------------------------------------------
